@@ -135,8 +135,8 @@ impl SurfaceRendererBackend for MediaSurfaceRenderer {
         }
     }
 
-    fn set_edr_headroom(&mut self, headroom: f32) {
-        self.inner.set_edr_headroom(headroom);
+    fn set_surface_output(&mut self, format: rune_gpu::TextureFormat, headroom: f32) {
+        self.inner.set_surface_output(format, headroom);
     }
 
     fn set_srgb_blend(&mut self, enabled: bool) {

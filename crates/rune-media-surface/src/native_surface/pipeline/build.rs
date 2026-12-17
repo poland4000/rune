@@ -251,6 +251,7 @@ impl SurfaceRenderer {
             punch_building: None,
             srgb_blend: matches!(format, rune_gpu::TextureFormat::Bgra8Unorm | rune_gpu::TextureFormat::Rgba8Unorm),
             edr_headroom: 1.0,
+            output_format: format,
             staging: None,
             #[cfg(test)]
             uniform_writes: std::sync::atomic::AtomicUsize::new(0),

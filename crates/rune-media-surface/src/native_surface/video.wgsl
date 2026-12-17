@@ -156,6 +156,13 @@ fn linear(v: vec3<f32>, color_flags: u32) -> vec3<f32> {
             lin = bt709_decode(x);
         }
     }
+    // Expand the upper half of linear SDR with a smooth cubic knee. Scaling all
+    // channels equally keeps their ratios intact. HDR and SDR targets bypass it.
+    if (mode == 0u || mode == 1u) && u.hdr.y > 1.0 {
+        let peak = max(lin.r, max(lin.g, lin.b));
+        let t = max(0.0, 2.0 * peak - 1.0);
+        lin *= 1.0 + (u.hdr.y - 1.0) * t * t * t;
+    }
     lin = apply_gamut(lin, color_flags);
     if mode == 2u || mode == 3u || mode == 5u || mode == 7u || mode == 9u {
         return srgb_encode(lin);

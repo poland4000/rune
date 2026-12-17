@@ -272,6 +272,18 @@ impl SurfaceRenderer {
                 ImageFilter::Linear => [crop.width as f32, crop.height as f32],
                 ImageFilter::Nearest => [0.0, 0.0],
             };
+            let headroom = if !self.srgb_blend && is_float_target(self.output_format) {
+                self.edr_headroom
+            } else {
+                1.0
+            };
+            let mut hdr = hdr::hdr_uniform(f.color.transfer, f.hdr_peak_nits, headroom);
+            if headroom > 1.0 && matches!(f.color.transfer, Transfer::Srgb | Transfer::Bt709)
+                && d.surface.inverse_tone_mapping()
+            {
+                // Reserve SDR reference white for the UI. Cap video highlights at 600 nits.
+                hdr[1] = headroom.min(600.0 / rune_image::SDR_REFERENCE_WHITE_NITS);
+            }
             let u = Uniforms {
                 viewport: [viewport.0 as f32, viewport.1 as f32, 0.0, 0.0],
                 node: d.rect,
@@ -287,15 +299,7 @@ impl SurfaceRenderer {
                     if mirrored { 1.0 } else { 0.0 },
                 ],
                 orient: f.orient.0.map(f32::from),
-                hdr: hdr::hdr_uniform(
-                    f.color.transfer,
-                    f.hdr_peak_nits,
-                    if !self.srgb_blend && is_float_target(self.format) {
-                        self.edr_headroom
-                    } else {
-                        1.0
-                    },
-                ),
+                hdr,
                 crop: display.crop_pixel_rect(),
             };
             let uniform_bytes: [u8; UNIFORM_BYTES] = bytemuck::cast(u.to_words());

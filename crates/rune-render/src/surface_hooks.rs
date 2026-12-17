@@ -128,7 +128,7 @@ pub trait SurfaceImporterBackend: MaybeSend {
 pub trait SurfaceRendererBackend: MaybeSend {
     fn adopt_importer(&mut self, importer: Box<dyn Any>);
 
-    fn set_edr_headroom(&mut self, _headroom: f32) {}
+    fn set_surface_output(&mut self, _format: rune_gpu::TextureFormat, _headroom: f32) {}
     fn set_srgb_blend(&mut self, enabled: bool);
 
     fn set_staging(&mut self, staging: rune_staging::Staging);

@@ -73,6 +73,8 @@ impl SurfaceRenderer {
     pub fn srgb_blend(&self) -> bool {
         match self.0 {}
     }
+    pub fn set_surface_output(&mut self, _: rune_gpu::TextureFormat, _: f32) { match self.0 {} }
+    #[doc(hidden)]
     pub fn set_edr_headroom(&mut self, _: f32) {
         match self.0 {}
     }
@@ -415,6 +417,8 @@ pub struct SurfaceRenderer {
     /// Applied on floating-point linear targets when tone-mapping `Transfer::Pq` and
     /// `Transfer::Hlg`; non-float and `srgb_blend` targets always tone-map to `1.0`.
     edr_headroom: f32,
+    // The active render target may differ from the cached primary pipeline.
+    output_format: rune_gpu::TextureFormat,
     /// Lazily boxed staging handle, 2-slot `ByteFrame` texture ring, and per-surface damage state.
     /// Stored behind `Option<Box<_>>` so `SurfaceRenderer::with_pipeline` initializes `staging: None`.
     staging: Option<Box<SurfaceExtras>>,
@@ -454,6 +458,12 @@ impl SurfaceRenderer {
     /// output in linear light for `*Srgb` or floating-point targets.
     pub fn srgb_blend(&self) -> bool {
         self.srgb_blend
+    }
+
+    #[doc(hidden)]
+    pub fn set_surface_output(&mut self, format: rune_gpu::TextureFormat, headroom: f32) {
+        self.output_format = format;
+        self.set_edr_headroom(headroom);
     }
 
     /// Sets the target display's current Extended Dynamic Range (EDR) headroom multiplier

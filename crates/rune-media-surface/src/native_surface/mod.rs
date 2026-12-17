@@ -209,6 +209,7 @@ struct State {
     completed: u64,
     error: Option<String>,
     mirrored: bool,
+    inverse_tone_mapping: bool,
     /// The player feeding this surface, pulled once per frame that draws it.
     video: Option<Arc<dyn SurfaceVideoSource>>,
 }
@@ -226,6 +227,7 @@ impl Default for State {
             completed: 0,
             error: None,
             mirrored: false,
+            inverse_tone_mapping: false,
             video: None,
         }
     }
@@ -346,6 +348,27 @@ impl NativeSurface {
 
     pub fn is_mirrored(&self) -> bool {
         self.state().mirrored
+    }
+
+    /// Request HDR highlight expansion for SDR video. Has no effect on SDR targets.
+    pub fn set_inverse_tone_mapping(&self, enabled: bool) {
+        let wake = {
+            let mut state = self.state();
+            if state.inverse_tone_mapping == enabled {
+                return;
+            }
+            state.inverse_tone_mapping = enabled;
+            state.revision = next_revision();
+            state.waker.clone()
+        };
+        if let Some(wake) = wake {
+            wake();
+        }
+    }
+
+    /// Whether SDR highlight expansion was requested for this surface.
+    pub fn inverse_tone_mapping(&self) -> bool {
+        self.state().inverse_tone_mapping
     }
 
     pub fn push_bytes(&self, frame: ByteFrame, frame_id: u64) -> Result<(), String> {

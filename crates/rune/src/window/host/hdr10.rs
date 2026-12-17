@@ -57,7 +57,13 @@ pub(super) fn sync(host: &mut Host) {
         d.opacity > 0.
             && d.surface
                 .latest()
-                .is_some_and(|f| f.color.transfer == crate::image::Transfer::Pq)
+                .is_some_and(|f| match f.color.transfer {
+                    crate::image::Transfer::Pq => true,
+                    crate::image::Transfer::Srgb | crate::image::Transfer::Bt709 => {
+                        d.surface.inverse_tone_mapping()
+                    }
+                    _ => false,
+                })
     });
     if want == w.hdr10.active.is_some() {
         if let Some(o) = &mut w.hdr10.active {

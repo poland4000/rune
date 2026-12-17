@@ -377,7 +377,7 @@ impl Renderer {
         let layer_fmt = self.layer_format();
         if let Some(s) = &mut self.surfaces {
             s.set_srgb_blend(self.srgb_blend);
-            s.set_edr_headroom(self.surface_headroom);
+            s.set_surface_output(self.format, self.surface_headroom);
             if self.layers.additive.is_some() {
                 s.add_plus_lighter(device, layer_fmt);
             }
