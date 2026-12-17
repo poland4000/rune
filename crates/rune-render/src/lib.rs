@@ -398,6 +398,8 @@ macro_rules! def_renderer {
             $vis compact_glyph_draining: draw::compact_glyph::WorkerDrain,
             $vis first_frame_submitted: AtomicBool,
             #[cfg(feature = "media")]
+            $vis surface_headroom: f32,
+            #[cfg(feature = "media")]
             $vis surfaces: Option<Box<dyn surface_hooks::SurfaceRendererBackend>>,
             #[cfg(feature = "media")]
             $vis surface_importer: Option<Box<dyn surface_hooks::SurfaceImporterBackend>>,
@@ -655,6 +657,12 @@ impl Renderer {
         format: rune_gpu::TextureFormat,
     ) -> Result<Renderer, ShaderError> {
         Self::try_create(device, format, cfg!(any(target_os = "macos", target_os = "android")))
+    }
+
+    /// Headroom above reference white available to video on a floating-point target.
+    #[cfg(feature = "media")]
+    pub fn set_surface_headroom(&mut self, headroom: f32) {
+        self.surface_headroom = headroom;
     }
 
     pub fn set_srgb_blend(&mut self, enabled: bool) {

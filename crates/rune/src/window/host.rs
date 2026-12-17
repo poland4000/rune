@@ -23,6 +23,8 @@ pub(in crate::window) mod after_presented;
 pub(in crate::window) mod any_host;
 pub(in crate::window) mod app;
 pub(in crate::window) mod create;
+#[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+pub(in crate::window) mod hdr10;
 pub(in crate::window) mod draw;
 pub(in crate::window) mod events;
 mod frame_apply;

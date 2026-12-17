@@ -395,6 +395,8 @@ impl Host {
             return Err(ReattachError::cancelled());
         };
         w.surface = Some(surface);
+        #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+        { w.hdr10 = Default::default(); }
         w.config = config;
         #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
         w.clear_pending_surface_resize();

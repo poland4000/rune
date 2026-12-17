@@ -104,6 +104,7 @@ webgl = []
 # backends, and static HTML exporter while keeping public data types and no-op/empty stubs.
 headless = ["full-runtime", "rune-el/headless", "rune-runtime/headless", "rune-runtime-a11y/headless"]
 devtools = ["dep:rune-preview", "headless", "json", "rune-el/devtools", "rune-runtime/devtools", "rune-runtime-a11y/devtools"]
+wayland-hdr10 = ["tooling", "media"]
 tooling = ["devtools", "headless", "rune-el/tooling", "rune-runtime/tooling", "rune-runtime-a11y/tooling"]
 # `--keys` and `--pointer` (keycaps and click ripples over headless frames and videos).
 # They draw with a second `Runtime`, about 1.46 MB of an app's exe and extra generic codegen on

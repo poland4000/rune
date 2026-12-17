@@ -681,6 +681,8 @@ impl Host {
             crate::gpu::fallback::GpuMode::Hardware
         };
         self.win = Some(Win {
+            #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+            hdr10: Default::default(),
             a11y,
             native,
             first_frame: FirstFrame::opened(crate::time::now()),

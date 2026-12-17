@@ -75,6 +75,10 @@ pub(in crate::window::host) fn submit_and_present_window(
             host.note_frame_texture_released();
             return crate::time::now();
         };
+        #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+        if let Some(output) = &l.hdr10.active {
+            output.encoder.encode(&gpu.device, &mut encoder, &view, &frame.texture.create_view(&Default::default()));
+        }
         crate::window::linux::handover::readback(l, gpu, &mut encoder, &frame)
     };
     let Some((gpu, renderer)) = host.gpu.as_mut() else {

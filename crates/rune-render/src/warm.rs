@@ -196,6 +196,8 @@ impl Renderer {
             effect_warm,
             first_frame_submitted,
             #[cfg(feature = "media")]
+            surface_headroom: 1.0,
+            #[cfg(feature = "media")]
             surfaces: None,
             #[cfg(feature = "media")]
             surface_importer: None,
@@ -316,6 +318,8 @@ impl Renderer {
         let Renderer {
             effect_warm,
             first_frame_submitted,
+            #[cfg(feature = "media")]
+            surface_headroom: _,
             #[cfg(feature = "media")]
             surfaces: _,
             #[cfg(feature = "media")]

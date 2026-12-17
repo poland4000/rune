@@ -541,9 +541,15 @@ impl FrameHost for WindowFrame<'_> {
         if !self.prepare_macos_acquire() {
             return Acquire::Missed(Missed::Unconfigured);
         }
+        #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+        super::super::hdr10::sync(self.host);
         let (Some(l), Some((gpu, _))) = (self.host.win.as_mut(), self.host.gpu.as_ref()) else {
             return Acquire::Missed(Missed::Unconfigured);
         };
+        #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+        if !l.surface_ok {
+            return Acquire::Missed(Missed::Unconfigured);
+        }
         let Some(surface) = l.surface.as_ref() else {
             return Acquire::Missed(Missed::Unconfigured);
         };

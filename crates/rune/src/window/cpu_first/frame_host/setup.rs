@@ -80,6 +80,8 @@ pub(in crate::window) fn install_cpu_win(
         first_frame.prepare(crate::time::now());
     }
     host.win = Some(Win {
+        #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+        hdr10: Default::default(),
         a11y,
         native,
         first_frame,

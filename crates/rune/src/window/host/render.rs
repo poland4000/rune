@@ -485,6 +485,11 @@ pub(super) fn render_window_frame(
                 l.config.usage.contains(rune_gpu::TextureUsages::COPY_SRC),
             ),
         };
+        #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+        let (src_texture, can_copy) = match &l.hdr10.active {
+            Some(output) => (output.view.texture(), true),
+            None => (src_texture, can_copy),
+        };
         let scale = host.app.rt().env.scale;
         prepared.capture = crate::frame::capture::encode_gpu_captures(
             &gpu.device,

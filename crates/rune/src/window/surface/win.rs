@@ -159,6 +159,8 @@ pub(in crate::window) struct Win {
     /// DirectComposition target, `Dx12SwapchainKind::DxgiFromVisual`) and before the device it
     /// drew with.
     pub(in crate::window) surface: Option<rune_gpu::Surface<'static>>,
+    #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+    pub(in crate::window) hdr10: crate::window::host::hdr10::State,
     pub(in crate::window) config: rune_gpu::SurfaceConfiguration,
     /// Whether the surface's last configuration took. False after a refused one, and for a lost
     /// device: no drawable can be taken from it (`acquire`), and its next frame replaces the
