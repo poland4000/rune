@@ -86,6 +86,7 @@ text-edit = ["text-selection", "rune-el/text-edit", "rune-runtime/text-edit"]
 text-full = ["rune-text/text-full", "rune-runtime/text-full"]
 text-selection = ["rune-runtime/text-selection"]
 tooling = ["devtools", "headless", "rune-el/tooling", "rune-runtime/tooling"]
+wayland-hdr10 = ["devtools", "media"]
 virtual-list = ["rune-runtime/virtual-list"]
 # Internal: enabled exclusively by the top-level `rune` crate on `wasm32` so `rune::App::new`
 # triggers `rune::__rune_ensure_el_hooks()` where `wasm-ld` lacks a pre-main `.init_array`

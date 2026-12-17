@@ -27,6 +27,8 @@ use crate::windows::WindowOptions;
 #[doc(hidden)] pub mod events;
 #[doc(hidden)] pub mod frame_apply;
 #[doc(hidden)] pub mod gpu_loss;
+#[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+pub(in crate::window) mod hdr10;
 #[doc(hidden)] pub mod init;
 #[cfg(any(feature = "tooling", feature = "hot", all(debug_assertions, feature = "json"), test, feature = "test-hooks"))]
 #[doc(hidden)] pub mod inspect;

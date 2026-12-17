@@ -197,6 +197,14 @@ pub struct FrameTiming {
 
 pub type FrameObserver = Arc<dyn Fn(FrameTiming) + Send + Sync>;
 
+struct DrawSnapshot {
+    frame: Arc<Frame>,
+    mirrored: bool,
+    expand_sdr: bool,
+    revision: u64,
+    byte_delta: Option<ByteFrameDelta>,
+}
+
 struct State {
     latest: Option<Arc<Frame>>,
     /// Owned incremental delta bound to `latest` under the mailbox lock (zero global registry).
@@ -209,6 +217,7 @@ struct State {
     completed: u64,
     error: Option<String>,
     mirrored: bool,
+    inverse_tone_mapping: bool,
     /// The player feeding this surface, pulled once per frame that draws it.
     video: Option<Arc<dyn SurfaceVideoSource>>,
 }
@@ -226,6 +235,7 @@ impl Default for State {
             completed: 0,
             error: None,
             mirrored: false,
+            inverse_tone_mapping: false,
             video: None,
         }
     }
@@ -672,13 +682,15 @@ impl NativeSurface {
     }
 
     #[cfg_attr(all(target_arch = "wasm32", target_os = "unknown", not(feature = "web-video")), allow(dead_code))]
-    pub(crate) fn latest_draw_snapshot(
-        &self,
-    ) -> Option<(Arc<Frame>, bool, u64, Option<ByteFrameDelta>)> {
+    fn latest_draw_snapshot(&self) -> Option<DrawSnapshot> {
         let s = self.state();
-        s.latest
-            .clone()
-            .map(|f| (f, s.mirrored, s.revision, s.latest_byte_delta.clone()))
+        Some(DrawSnapshot {
+            frame: s.latest.clone()?,
+            mirrored: s.mirrored,
+            expand_sdr: s.inverse_tone_mapping,
+            revision: s.revision,
+            byte_delta: s.latest_byte_delta.clone(),
+        })
     }
 
     #[doc(hidden)]
@@ -701,7 +713,7 @@ impl rune_core::hosted_surface::AsHostedSurface for NativeSurface {
 
 impl NativeSurface {
 
-    /// Monotonic revision of the picture this surface shows (its latest frame and mirror flag),
+    /// Monotonic revision of the picture this surface shows (frame, mirroring and tone mapping),
     /// unique across surfaces and bumped whenever what draws changes.
     #[doc(hidden)]
     pub fn revision(&self) -> u64 {

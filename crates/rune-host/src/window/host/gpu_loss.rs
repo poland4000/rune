@@ -313,6 +313,9 @@ impl Host {
         let raw_size = window.inner_size();
         let prev = self.win.as_ref().map(|w| (w.config.width, w.config.height));
         let srgb_blend = self.app.rt().srgb_blend();
+        #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+        let srgb_blend = self.win.as_ref().and_then(|w| w.hdr10.active())
+            .map_or(srgb_blend, |output| output.blend);
         let prewarm_shaders = self.prewarm_shaders.clone();
         let params = SurfaceParams {
             srgb_blend,
@@ -364,10 +367,12 @@ impl Host {
             return false;
         }
         let effective_srgb_blend = effective_srgb_blend_for_config(&config, srgb_blend);
-        if effective_srgb_blend != srgb_blend {
+        if effective_srgb_blend != self.app.rt().srgb_blend() {
             self.app.rt_mut().set_srgb_blend(effective_srgb_blend);
         }
         if let Some((_, renderer)) = self.gpu.as_mut() {
+            #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+            renderer.core.set_surface_headroom(1.0);
             renderer.set_srgb_blend(effective_srgb_blend);
         }
         let target_format = crate::window::blend_target(config.format, effective_srgb_blend);
@@ -380,6 +385,8 @@ impl Host {
             .and_then(|log| crate::frame::present_time::metal::LayerHook::attach(&surface, log));
         let Some(w) = self.win.as_mut() else { return false };
         w.surface = Some(surface);
+        #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+        { w.hdr10 = Default::default(); }
         w.config = config;
         #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
         w.clear_pending_surface_resize();

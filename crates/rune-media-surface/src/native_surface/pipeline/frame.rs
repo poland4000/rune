@@ -25,6 +25,7 @@ struct Uniforms {
     // `Orient`: centred upright to centred buffer coordinates.
     orient: [f32; 4],
     // [content_edr, target_edr, src_max_pq, dst_max_pq] for PQ/HLG BT.2390 EETF tone mapping.
+    // SDR expansion uses target_edr alone.
     hdr: [f32; 4],
     // Clean-aperture crop rectangle [x, y, width, height] in coded buffer pixels.
     crop: [f32; 4],
@@ -216,7 +217,7 @@ impl SurfaceRenderer {
         let mut tracked = Vec::with_capacity(draws.len());
         let mut count = 0;
         for d in draws {
-            let Some((frame, mirrored, revision, byte_delta)) = d.surface.latest_draw_snapshot()
+            let Some(DrawSnapshot { frame, mirrored, expand_sdr, revision, byte_delta }) = d.surface.latest_draw_snapshot()
             else {
                 let key = d.surface.key();
                 self.importer.remove_for_draw(key);
@@ -272,6 +273,18 @@ impl SurfaceRenderer {
                 ImageFilter::Linear => [crop.width as f32, crop.height as f32],
                 ImageFilter::Nearest => [0.0, 0.0],
             };
+            let headroom = if !self.srgb_blend && is_float_target(self.output_format) {
+                self.edr_headroom
+            } else {
+                1.0
+            };
+            let mut hdr = hdr::hdr_uniform(f.color.transfer, f.hdr_peak_nits, headroom);
+            if headroom > 1.0 && matches!(f.color.transfer, Transfer::Srgb | Transfer::Bt709)
+                && expand_sdr
+            {
+                // Reserve SDR reference white for the UI. Cap video highlights at 600 nits.
+                hdr[1] = headroom.min(600.0 / rune_image::SDR_REFERENCE_WHITE_NITS);
+            }
             let u = Uniforms {
                 viewport: [viewport.0 as f32, viewport.1 as f32, 0.0, 0.0],
                 node: d.rect,
@@ -287,15 +300,7 @@ impl SurfaceRenderer {
                     if mirrored { 1.0 } else { 0.0 },
                 ],
                 orient: f.orient.0.map(f32::from),
-                hdr: hdr::hdr_uniform(
-                    f.color.transfer,
-                    f.hdr_peak_nits,
-                    if !self.srgb_blend && is_float_target(self.format) {
-                        self.edr_headroom
-                    } else {
-                        1.0
-                    },
-                ),
+                hdr,
                 crop: display.crop_pixel_rect(),
             };
             let uniform_bytes: [u8; UNIFORM_BYTES] = bytemuck::cast(u.to_words());
@@ -421,6 +426,7 @@ impl SurfaceRenderer {
                 &p.imported.frame,
                 imported_revision,
                 mirrored,
+                hdr[1],
                 punch,
                 image,
                 exact,

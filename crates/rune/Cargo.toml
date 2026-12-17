@@ -327,6 +327,8 @@ virtual-list = ["full-runtime", "rune-runtime/virtual-list", "rune-host/virtual-
 # absent) without `sctk-adwaita` or `ab_glyph`. Retained in `default` so downstream manifests
 # naming this feature keep building with zero changes.
 wayland-csd-frame = []
+# Switch opaque Wayland windows to PQ for visible HDR video.
+wayland-hdr10 = ["devtools", "media", "rune-host/wayland-hdr10"]
 # Linux/Wayland compatibility feature (no-op, implies `wayland-csd-frame`). Rune's GPU Linux
 # system headerbar always renders the window title without `sctk-adwaita` or `ab_glyph`.
 wayland-csd-title = ["wayland-csd-frame"]

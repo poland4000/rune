@@ -38,6 +38,9 @@ impl HashesWake {
 pub struct Uploads {
     /// Made on the first upload, which brings the queue.
     pub staging: Option<Staging>,
+    /// Display headroom for native video, relative to SDR reference white.
+    #[cfg(feature = "media")]
+    pub(crate) surface_headroom: f32,
     /// Device cached on first upload so standalone renderers without an attached host `GpuHandle`
     /// (and `wasm32` renderers where `wgpu::Device` is `!Send`) can still recreate an oversized
     /// instance buffer on `trim_unused` / `give_back`.
@@ -161,6 +164,8 @@ impl Default for Uploads {
     fn default() -> Uploads {
         Uploads {
             staging: None,
+            #[cfg(feature = "media")]
+            surface_headroom: 1.0,
             device: None,
             frame_writes: None,
             baseline: Baseline::Empty,

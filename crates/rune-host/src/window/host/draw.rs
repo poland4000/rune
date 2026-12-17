@@ -307,6 +307,13 @@ impl WindowFrame<'_> {
                 rt.set_viewport(viewport, scale);
             }
         }
+        #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+        {
+            super::hdr10::sync(self.host);
+            if self.host.win.as_ref().is_none_or(|w| !w.surface_ok) {
+                return Err(Missed::Unconfigured);
+            }
+        }
         Ok(())
     }
 

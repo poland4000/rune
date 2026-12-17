@@ -280,7 +280,7 @@ impl SurfaceImporter {
         self.prune_stale_inner();
 
         let key = surface.key();
-        let Some((frame, mirrored, revision, byte_delta)) = surface.latest_draw_snapshot() else {
+        let Some(crate::native_surface::DrawSnapshot { frame, mirrored, revision, byte_delta, .. }) = surface.latest_draw_snapshot() else {
             #[cfg(all(
                 not(target_arch = "wasm32"),
                 any(

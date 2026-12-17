@@ -31,6 +31,9 @@ use super::*;
         Some(l) => ((l.config.width, l.config.height), l.alpha.is_some()),
         None => unreachable!("window lives across frame"),
     };
+    #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+    // Like alpha composition, PQ needs a full intermediate, never a preserved SDR blit.
+    let has_alpha = has_alpha || host.win.as_ref().is_some_and(|w| w.hdr10.active().is_some());
     let mut pose_plan = pose_plan;
     host.flush_disjoint_images_for_pose(&mut pose_plan);
     let (encoded_present_frame_id, pose_only) =
@@ -38,11 +41,7 @@ use super::*;
     let (Some(l), Some((gpu, renderer))) = (host.win.as_mut(), host.gpu.as_mut()) else {
         unreachable!("window and gpu live across frame");
     };
-    let target_format = crate::window::blend_target(l.config.format, host.app.rt().srgb_blend());
-    let view = drawable.texture.create_view(&rune_gpu::TextureViewDescriptor {
-        format: (target_format != l.config.format).then_some(target_format),
-        ..Default::default()
-    });
+    let (target_format, view) = super::composition_target(l, &drawable, host.app.rt().srgb_blend());
     // A client-side frame's rounded bottom corners: the content outside them is cleared off
     // this drawable, right after everything else that draws there.
     if corners > 0. {
@@ -181,7 +180,7 @@ use super::*;
             };
             let clear = rt.clear_color_for([size.0 as f32, size.1 as f32]);
             let copy_dst = crate::render::damage_restore_via_copy(l.config.usage, gpu.backend());
-            let whole = if l.alpha.is_some() {
+            let whole = if has_alpha {
                 Some("alpha")
             } else if dirty_images.is_whole() {
                 Some("image")

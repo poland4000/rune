@@ -480,3 +480,61 @@ fn tone_map_bt2390_and_decode_handle_inf_and_nan_without_black_inversion() {
         [f32::MAX, 0.0, 100_000.0]
     );
 }
+
+#[test]
+fn inverse_tone_mapping_tracks_the_surface_and_current_transfer() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let surface = NativeSurface::new();
+    let wakes = Arc::new(AtomicUsize::new(0));
+    let count = wakes.clone();
+    surface.set_waker(Arc::new(move || {
+        count.fetch_add(1, Ordering::Relaxed);
+    }));
+    let revision = surface.revision();
+    assert!(!surface.inverse_tone_mapping());
+    surface.clone().set_inverse_tone_mapping(true);
+    assert!(surface.inverse_tone_mapping());
+    assert_ne!(surface.revision(), revision);
+    let revision = surface.revision();
+    surface.set_inverse_tone_mapping(true);
+    assert_eq!(surface.revision(), revision);
+    assert_eq!(wakes.load(Ordering::Relaxed), 1);
+    assert!(!surface.requests_hdr10());
+
+    for (id, transfer) in [Transfer::Srgb, Transfer::Bt709, Transfer::Linear, Transfer::Hlg, Transfer::Pq]
+        .into_iter().enumerate()
+    {
+        let color = ColorInfo { matrix: Matrix::Bt709, transfer, gamut: ColorGamut::Srgb };
+        surface.push_bytes(rgba16f_solid(2, 2, [1.0; 4], color), id as u64 + 1).unwrap();
+        surface.set_inverse_tone_mapping(false);
+        assert_eq!(surface.requests_hdr10(), transfer == Transfer::Pq);
+        surface.set_inverse_tone_mapping(true);
+        assert_eq!(surface.requests_hdr10(), matches!(transfer, Transfer::Srgb | Transfer::Bt709 | Transfer::Pq));
+    }
+}
+
+#[test]
+fn inverse_tone_mapping_uses_active_target_and_limits_each_surface() {
+    use rune_gpu::TextureFormat::{Rgba8Unorm, Rgba16Float};
+    let Some(gpu) = Gpu::headless_wgpu() else { return };
+    let mut renderer = SurfaceRenderer::new(&gpu.device, Rgba8Unorm);
+    renderer.ensure_format(&gpu.device, Rgba16Float);
+    renderer.set_srgb_blend(false);
+    let expanded = NativeSurface::new();
+    let normal = NativeSurface::new();
+    expanded.set_inverse_tone_mapping(true);
+    let draws = [draw(&expanded, [0., 0., 4., 4.]), draw(&normal, [4., 0., 4., 4.])];
+    for (id, transfer) in [Transfer::Srgb, Transfer::Bt709].into_iter().enumerate() {
+        let color = ColorInfo { matrix: Matrix::Bt709, transfer, gamut: ColorGamut::Srgb };
+        for surface in [&normal, &expanded] {
+            surface.push_bytes(rgba16f_solid(4, 4, [1.; 4], color), id as u64 + 1).unwrap();
+        }
+        for (headroom, expected) in [(1., 1.), (2., 2.), (16., 600. / SDR_REFERENCE_WHITE_NITS)] {
+            renderer.set_surface_output(Rgba16Float, headroom);
+            let pixels = render_into(&gpu, &mut renderer, &draws, (8, 4), Rgba16Float);
+            let highlight = pixel_f16(&pixels, 8, 2, 2)[0];
+            assert!((highlight - expected).abs() < 0.005, "{transfer:?} {highlight} vs {expected}");
+            assert!((pixel_f16(&pixels, 8, 6, 2)[0] - 1.).abs() < 0.005);
+        }
+    }
+}

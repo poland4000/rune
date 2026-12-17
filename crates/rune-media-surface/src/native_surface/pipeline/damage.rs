@@ -24,6 +24,7 @@ pub(super) struct SurfaceGeomStamp {
     pub(super) mirrored: bool,
     pub(super) format_tag: u8,
     pub(super) color: ColorInfo,
+    pub(super) target_edr_bits: u32,
     pub(super) hdr_peak_bits: u32,
     pub(super) punch: bool,
 }
@@ -58,6 +59,7 @@ impl TrackedSurfaceDraw {
         f: &Frame,
         revision: u64,
         mirrored: bool,
+        target_edr: f32,
         punch: bool,
         image_rect: [f32; 4],
         exact: bool,
@@ -101,6 +103,7 @@ impl TrackedSurfaceDraw {
                 mirrored,
                 format_tag,
                 color: f.color,
+                target_edr_bits: target_edr.to_bits(),
                 hdr_peak_bits: f.hdr_peak_nits.map_or(u32::MAX, f32::to_bits),
                 punch,
             },

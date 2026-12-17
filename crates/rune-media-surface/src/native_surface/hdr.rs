@@ -230,3 +230,40 @@ pub(crate) fn resolve_content_peak_nits(max_cll: Option<f32>, mastering_max: Opt
         .unwrap_or(DEFAULT_HDR_PEAK_NITS);
     sanitize_peak_nits(chosen)
 }
+
+impl super::NativeSurface {
+    /// Expand sRGB and BT.709 highlights on linear HDR outputs, up to 600 cd/m².
+    ///
+    /// Disabled by default. Clones share the setting. SDR outputs and frames
+    /// that already use PQ, HLG or linear light are unaffected.
+    pub fn set_inverse_tone_mapping(&self, enabled: bool) {
+        let wake = {
+            let mut state = self.state();
+            if state.inverse_tone_mapping == enabled {
+                return;
+            }
+            state.inverse_tone_mapping = enabled;
+            state.revision = super::next_revision();
+            state.waker.clone()
+        };
+        if let Some(wake) = wake {
+            wake();
+        }
+    }
+
+    /// Whether SDR highlight expansion was requested for this surface.
+    pub fn inverse_tone_mapping(&self) -> bool {
+        self.state().inverse_tone_mapping
+    }
+
+    /// Whether the current frame needs a PQ output on an HDR-capable Wayland window.
+    #[doc(hidden)]
+    pub fn requests_hdr10(&self) -> bool {
+        let state = self.state();
+        state.latest.as_ref().is_some_and(|frame| match frame.color.transfer {
+            Transfer::Pq => true,
+            Transfer::Srgb | Transfer::Bt709 => state.inverse_tone_mapping,
+            _ => false,
+        })
+    }
+}

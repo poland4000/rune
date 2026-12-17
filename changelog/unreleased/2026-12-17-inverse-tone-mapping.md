@@ -1,0 +1,1 @@
+- Native video surfaces can expand SDR highlights on HDR displays. Cached SDR pipelines now use the active window format when switching to HDR.

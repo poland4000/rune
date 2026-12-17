@@ -194,7 +194,7 @@ fn render_into_bpp(
             ..Default::default()
         });
         for i in 0..renderer.len() {
-            renderer.draw(&mut pass, i);
+            renderer.draw_format(&mut pass, i, format);
         }
     }
     encoder.copy_texture_to_buffer(

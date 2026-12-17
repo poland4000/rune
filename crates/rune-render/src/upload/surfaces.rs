@@ -157,6 +157,12 @@ fn changed_surfaces_in_plain_scopes(instances: &[Instance], changed_befores: &[u
 }
 
 impl Renderer {
+    /// Set the headroom available to video on a floating-point output.
+    #[cfg(feature = "media")]
+    pub fn set_surface_headroom(&mut self, headroom: f32) {
+        self.uploads.surface_headroom = headroom;
+    }
+
     /// Trims idle platform copy pools and standby `ByteFrame` ring slots on native-surface caches.
     pub fn trim_unused_surfaces(&mut self) {
         #[cfg(feature = "media")]
@@ -377,6 +383,7 @@ impl Renderer {
         let layer_fmt = self.layer_format();
         if let Some(s) = &mut self.surfaces {
             s.set_srgb_blend(self.srgb_blend);
+            s.set_surface_output(self.format, self.uploads.surface_headroom);
             if self.layers.additive.is_some() {
                 s.add_plus_lighter(device, layer_fmt);
             }

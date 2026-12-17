@@ -13,6 +13,23 @@ use crate::window::surface::damage;
 #[cfg(target_os = "windows")]
 use crate::window::win32::handover;
 
+fn composition_target(
+    window: &crate::window::surface::Win,
+    drawable: &rune_gpu::SurfaceTexture,
+    srgb_blend: bool,
+) -> (rune_gpu::TextureFormat, rune_gpu::TextureView) {
+    #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+    if let Some(output) = window.hdr10.active() {
+        return (rune_gpu::TextureFormat::Rgba16Float, output.view.clone());
+    }
+    let format = crate::window::blend_target(window.config.format, srgb_blend);
+    let view = drawable.texture.create_view(&rune_gpu::TextureViewDescriptor {
+        format: (format != window.config.format).then_some(format),
+        ..Default::default()
+    });
+    (format, view)
+}
+
 /// First frame encoded mark (`crate::marks`).
 static FIRST_ENCODED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -485,6 +502,11 @@ use self::quiet_blit::retained_ready_for_unchanged_blit;
                 l.config.usage.contains(rune_gpu::TextureUsages::COPY_SRC),
             ),
         };
+        #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+        let (src_texture, can_copy) = match l.hdr10.active() {
+            Some(output) => (output.view.texture(), true),
+            None => (src_texture, can_copy),
+        };
         let scale = host.app.rt().env.scale;
         prepared.capture = crate::frame::capture::encode_gpu_captures(
             &gpu.device,
@@ -502,6 +524,11 @@ use self::quiet_blit::retained_ready_for_unchanged_blit;
     if let Some(alpha) = &l.alpha {
         let alpha_ts = renderer.active_gpu_post_pass_end_writes();
         alpha.draw_timed(&mut prepared.encoder, &prepared.view, alpha_ts);
+    }
+    #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+    if let Some(output) = l.hdr10.active() {
+        let dst = prepared.frame.texture.create_view(&Default::default());
+        output.encoder.encode(&gpu.device, &mut prepared.encoder, &prepared.view, &dst);
     }
     super::draw::gpu_telemetry::finish_gpu_encode_telemetry(
         host,

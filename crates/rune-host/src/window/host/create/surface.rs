@@ -248,6 +248,9 @@ impl Host {
             }
         };
         let srgb_blend = self.app.rt().srgb_blend();
+        #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+        let srgb_blend = self.win.as_ref().and_then(|w| w.hdr10.active())
+            .map_or(srgb_blend, |output| output.blend);
         let wide_color = self.wide_color;
         let wide_color_blend = self.wide_color_blend;
         let wide_color_depth = self.wide_color_depth;
@@ -373,7 +376,7 @@ impl Host {
         // A surface that fell back to opaque draws an opaque window, as the first one did.
         self.app.rt_mut().transparent = transparent && config.alpha_mode != rune_gpu::CompositeAlphaMode::Opaque;
         let effective_srgb_blend = effective_srgb_blend_for_config(&config, srgb_blend);
-        if effective_srgb_blend != srgb_blend {
+        if effective_srgb_blend != self.app.rt().srgb_blend() {
             self.app.rt_mut().set_srgb_blend(effective_srgb_blend);
         }
         let target_format = crate::window::blend_target(config.format, effective_srgb_blend);
@@ -395,6 +398,8 @@ impl Host {
             return Err(ReattachError::cancelled());
         };
         w.surface = Some(surface);
+        #[cfg(all(target_os = "linux", feature = "wayland-hdr10"))]
+        { w.hdr10 = Default::default(); }
         w.config = config;
         #[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "x11"), target_os = "windows"))]
         w.clear_pending_surface_resize();
